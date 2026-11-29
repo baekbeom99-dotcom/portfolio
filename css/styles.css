@@ -206,16 +206,16 @@ a {
 }
 
 .btn-board-entry {
-  border: 1px solid rgba(198, 85, 34, 0.35);
-  background: var(--accent-soft);
-  color: var(--accent);
-  box-shadow: var(--shadow-sm);
+  border: 1px solid #1f5c70;
+  background: #256d85;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(37, 109, 133, 0.25);
 }
 
 .btn-board-entry:hover {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--accent-ink);
+  border-color: #194c5d;
+  background: #1d586c;
+  color: #ffffff;
   transform: translateY(-1px);
 }
 
@@ -1980,6 +1980,42 @@ a {
   flex-direction: column;
   gap: 0.75rem;
   min-width: 0;
+}
+
+.board-auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.85rem 0.95rem;
+  border-radius: var(--radius-md);
+  background: var(--accent-soft);
+  border: 1px solid rgba(198, 85, 34, 0.32);
+}
+
+.board-auth-title {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.board-auth-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  align-items: center;
+}
+
+.board-auth-email,
+.board-auth-password {
+  flex: 1 1 150px;
+}
+
+.board-auth-submit,
+.board-auth-cancel {
+  padding: 0.48rem 0.82rem;
+  font-size: 0.82rem;
+  white-space: nowrap;
 }
 
 .board-list-status {

@@ -170,6 +170,13 @@ function loadBoardHarness(options = {}) {
     getStoredAuth() {
       return storedAuth;
     },
+    async signInWithPassword(email, password) {
+      if (password === "firebase-secret-pw") {
+        storedAuth = { email, uid: "zNS57lhTOXMCDrbBwhAV2US5i0w1", expiresAt: currentNow + 3600000 };
+        return storedAuth;
+      }
+      throw new Error("이메일 또는 비밀번호가 올바르지 않습니다.");
+    },
     async loadBoardPosts() {
       calls.load += 1;
       if (options.failLoad) {
@@ -392,15 +399,18 @@ test("PortfolioBoard supports admin inline reply and 2-step delete moderation", 
   assert.equal(h.containerEl.querySelectorAll(".board-delete-btn").length, 0);
   assert.equal(h.containerEl.querySelectorAll(".board-reply-toggle-btn").length, 0);
 
-  // Unlock admin without Firebase token: buttons appear, clicking warns Firebase login needed
+  // Unlock admin without Firebase token: buttons appear, clicking opens inline Firebase connect prompt
   h.setAdminUnlocked(true);
   assert.equal(h.containerEl.querySelectorAll(".board-delete-btn").length, 1);
   h.containerEl.querySelector(".board-delete-btn").click();
   assert.equal(h.calls.delete.length, 0);
-  assert.ok(h.notifications.some((m) => m.includes("Firebase")));
+  const inlineAuthForm = h.dom.elementsById.get("board-auth-form");
+  assert.ok(inlineAuthForm, "Expected inline Firebase login prompt when session missing");
 
-  // Provide Firebase auth token: reply works, and 2-step delete removes post
-  h.setStoredAuth({ uid: "zNS57lhTOXMCDrbBwhAV2US5i0w1", idToken: "tok" });
+  h.dom.elementsById.get("board-auth-password").value = "firebase-secret-pw";
+  inlineAuthForm.dispatchEvent({ type: "submit", preventDefault() {} });
+  await new Promise((r) => setTimeout(r, 15));
+  assert.equal(h.dom.elementsById.get("board-auth-form").hidden, true);
 
   h.containerEl.querySelector(".board-reply-toggle-btn").click();
   const replyInput = h.containerEl.querySelector(".board-reply-input");

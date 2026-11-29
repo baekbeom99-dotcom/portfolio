@@ -113,16 +113,17 @@ body {
 }
 
 .btn-board-entry {
-  border: 1.5px solid rgba(198, 85, 34, 0.42);
-  background: var(--ochre-soft);
-  color: var(--ochre-ink);
-  box-shadow: 0 2px 0 rgba(217, 150, 38, 0.24);
+  border: 1.5px solid #1a5468;
+  background: #256d85;
+  color: #ffffff;
+  box-shadow: 0 3px 0 #154150;
 }
 
 .btn-board-entry:hover {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: #fffdf8;
+  border-color: #144150;
+  background: #1d586c;
+  color: #ffffff;
+  transform: translateY(-1px);
 }
 
 .btn-admin-entry:hover {

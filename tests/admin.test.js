@@ -319,12 +319,16 @@ function loadAdminHarness(options = {}) {
   sandbox.window.window = sandbox.window;
   sandbox.window.fetch = sandbox.fetch;
 
-  for (const relPath of [
+  const scripts = [
     "js/render.js",
     "js/recommender.js",
-    "js/github-sync.js",
-    "js/admin.js"
-  ]) {
+    "js/github-sync.js"
+  ];
+  if (options.loadFirebase) {
+    scripts.push("js/firebase-sync.js");
+  }
+  scripts.push("js/admin.js");
+  for (const relPath of scripts) {
     vm.runInNewContext(fs.readFileSync(path.join(ROOT, relPath), "utf8"), sandbox);
   }
 
@@ -1090,4 +1094,76 @@ test("initAdmin tracks deleted IDs across delete/rename, passes deletedIds to pu
   assert.deepEqual(Array.from(currentApps.map((a) => a.id)), ["app-one", "app-remote"]);
   assert.ok(publishedBody.includes("app-remote"));
   assert.equal(publishedBody.includes("app-two"), false);
+});
+
+test("initAdmin unlocks Admin Mode and logs into Firebase in a single auth step", async () => {
+  const authRequests = [];
+  const harness = loadAdminHarness({
+    loadFirebase: true,
+    fetchImpl: async (url, init) => {
+      authRequests.push({ url, method: init && init.method, body: init && init.body });
+      if (String(url).includes("accounts:signInWithPassword")) {
+        const body = JSON.parse(init.body);
+        if (body.email === "admin@sabujaak.school" && body.password === "firebase-secret-pw") {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              email: "admin@sabujaak.school",
+              localId: "zNS57lhTOXMCDrbBwhAV2US5i0w1",
+              idToken: "fb-id-tok",
+              refreshToken: "fb-ref-tok",
+              expiresIn: "3600"
+            })
+          };
+        }
+        return {
+          ok: false,
+          status: 400,
+          json: async () => ({ error: { message: "INVALID_LOGIN_CREDENTIALS" } })
+        };
+      }
+      if (String(url).endsWith("/stats.json")) {
+        return { ok: true, status: 200, json: async () => ({ totalViews: 1, appViews: {} }) };
+      }
+      return { ok: false, status: 404 };
+    }
+  });
+
+  const { doc, modalEl, PortfolioAdmin } = harness;
+  const authEvents = [];
+  const ctrl = PortfolioAdmin.initAdmin({
+    modalEl,
+    getApps: () => [],
+    getConfig: () => harness.sandbox.window.PORTFOLIO_CONFIG,
+    onAppsChanged: () => {},
+    onAuthChanged: (next) => authEvents.push(next),
+    onToast: () => {}
+  });
+
+  ctrl.open();
+  const emailInput = doc.getElementById("admin-auth-email");
+  const pwInput = doc.getElementById("admin-password-input");
+  const form = modalEl.querySelector(".admin-auth-form");
+  assert.ok(emailInput, "Expected #admin-auth-email when Firebase session is not yet stored");
+  assert.equal(emailInput.value, "admin@sabujaak.school");
+
+  // Wrong password stays locked and shows error
+  pwInput.value = "wrong-pw";
+  form.dispatchEvent({ type: "submit", preventDefault() {} });
+  await new Promise((r) => setTimeout(r, 15));
+  assert.equal(ctrl.isUnlocked(), false);
+  assert.ok(doc.getElementById("admin-auth-error").textContent.length > 0);
+
+  // Firebase password signs into Firebase AND unlocks Admin Mode at once
+  pwInput.value = "firebase-secret-pw";
+  form.dispatchEvent({ type: "submit", preventDefault() {} });
+  await new Promise((r) => setTimeout(r, 15));
+
+  assert.equal(ctrl.isUnlocked(), true);
+  assert.deepEqual(authEvents, [true]);
+  const stored = harness.sandbox.window.PortfolioFirebase.getStoredAuth();
+  assert.equal(stored.email, "admin@sabujaak.school");
+  assert.equal(stored.uid, "zNS57lhTOXMCDrbBwhAV2US5i0w1");
+  assert.ok(doc.getElementById("admin-firebase-status").textContent.includes("Firebase 연결됨"));
 });
