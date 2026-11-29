@@ -286,5 +286,27 @@ window.PORTFOLIO_APPS = [
     ],
     "featured": false,
     "createdAt": "2026-11-26"
+  },
+  {
+    "id": "nature-park",
+    "title": "Nature Park — 살아있는 바닷속 생태관",
+    "tagline": "아쿠아리움 꾸미기! 직접 색칠하거나 종이 도안을 스캔해 나만의 바닷속 생태관을 만드는 체험형 웹앱",
+    "purpose": "바닷속·초원·사막 생태계를 관찰하고, 생물을 직접 색칠하거나 종이 도안을 스캔해 나만의 아쿠아리움·생태관에 풀어놓고 함께 가꿀 수 있도록 제작한 교육용 웹앱입니다.",
+    "audience": "유치원·초등학생, 교사 및 창의·생태 체험 학습자",
+    "description": [
+      "색칠 스튜디오에서 생물 도안을 직접 꾸미거나 종이 도안 스캔 기능으로 나만의 생물을 생태관에 넣을 수 있습니다.",
+      "바다(아쿠아리움)·초원·사막 테마와 관찰 HUD를 통해 살아 움직이는 생물들의 생태를 살펴볼 수 있습니다.",
+      "학급 공동 생태관 연동 및 PC·태블릿·모바일 브라우저에서 별도 설치 없이 바로 이용할 수 있습니다."
+    ],
+    "thumbnail": "./assets/thumbnails/nature-park.jpg",
+    "thumbnailFit": "auto",
+    "launchType": "external",
+    "url": "https://baekbeom99-dotcom.github.io/nature-park/",
+    "embedMode": "newTab",
+    "tags": [
+      "교육"
+    ],
+    "featured": false,
+    "createdAt": "2026-11-29"
   }
 ];
