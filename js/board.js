@@ -178,43 +178,6 @@
     formEl.appendChild(formStatusEl);
 
     var listWrap = createEl(doc, "div", "board-list-wrap");
-
-    var authFormEl = createEl(doc, "form", "board-auth-form");
-    authFormEl.id = "board-auth-form";
-    authFormEl.hidden = true;
-    var authTitleEl = createEl(
-      doc,
-      "p",
-      "board-auth-title",
-      "관리자 답변·삭제를 위해 Firebase 관리자 비밀번호를 1회 입력해 주세요."
-    );
-    var authRowEl = createEl(doc, "div", "board-auth-row");
-    var authEmailInput = createEl(doc, "input", "board-input board-auth-email");
-    authEmailInput.id = "board-auth-email";
-    authEmailInput.type = "email";
-    authEmailInput.value = "admin@sabujaak.school";
-    authEmailInput.setAttribute("autocomplete", "username");
-    var authPwInput = createEl(doc, "input", "board-input board-auth-password");
-    authPwInput.id = "board-auth-password";
-    authPwInput.type = "password";
-    authPwInput.placeholder = "Firebase 관리자 비밀번호";
-    authPwInput.setAttribute("autocomplete", "current-password");
-    var authSubmitBtn = createEl(doc, "button", "btn-primary board-auth-submit", "Firebase 연결");
-    authSubmitBtn.id = "board-auth-submit";
-    authSubmitBtn.type = "submit";
-    var authCancelBtn = createEl(doc, "button", "btn-secondary board-auth-cancel", "닫기");
-    authCancelBtn.type = "button";
-    authRowEl.appendChild(authEmailInput);
-    authRowEl.appendChild(authPwInput);
-    authRowEl.appendChild(authSubmitBtn);
-    authRowEl.appendChild(authCancelBtn);
-    var authStatusEl = createEl(doc, "p", "board-form-status is-error");
-    authStatusEl.id = "board-auth-status";
-    authStatusEl.hidden = true;
-    authFormEl.appendChild(authTitleEl);
-    authFormEl.appendChild(authRowEl);
-    authFormEl.appendChild(authStatusEl);
-
     var listStatusEl = createEl(doc, "div", "board-list-status");
     listStatusEl.id = "board-list-status";
     listStatusEl.setAttribute("aria-live", "polite");
@@ -230,7 +193,6 @@
     moreBtn.type = "button";
     moreWrap.appendChild(moreBtn);
 
-    listWrap.appendChild(authFormEl);
     listWrap.appendChild(listStatusEl);
     listWrap.appendChild(listEl);
     listWrap.appendChild(moreWrap);
@@ -274,66 +236,6 @@
       charCountEl.textContent = String(len) + " / " + String(CONTENT_MAX_LEN);
     }
 
-    function hasFirebaseSession() {
-      if (!firebaseApi || typeof firebaseApi.getStoredAuth !== "function") {
-        return false;
-      }
-      var auth = firebaseApi.getStoredAuth();
-      return Boolean(auth && (auth.email || auth.uid || auth.idToken || auth.refreshToken));
-    }
-
-    function hideInlineAuthPrompt() {
-      authFormEl.hidden = true;
-      authPwInput.value = "";
-      authStatusEl.textContent = "";
-      authStatusEl.hidden = true;
-    }
-
-    function ensureFirebaseModeratorReady() {
-      if (hasFirebaseSession()) {
-        hideInlineAuthPrompt();
-        return true;
-      }
-      authFormEl.hidden = false;
-      authStatusEl.textContent = "";
-      authStatusEl.hidden = true;
-      if (typeof authPwInput.focus === "function") {
-        authPwInput.focus();
-      }
-      onNotify("Firebase 관리자 비밀번호를 1회 입력해 연결해 주세요.");
-      return false;
-    }
-
-    authCancelBtn.addEventListener("click", hideInlineAuthPrompt);
-    authFormEl.addEventListener("submit", async function (event) {
-      if (event && typeof event.preventDefault === "function") {
-        event.preventDefault();
-      }
-      if (!firebaseApi || typeof firebaseApi.signInWithPassword !== "function") {
-        authStatusEl.textContent = "Firebase 로그인 기능을 사용할 수 없습니다.";
-        authStatusEl.hidden = false;
-        return;
-      }
-      var pw = typeof authPwInput.value === "string" ? authPwInput.value : "";
-      if (!pw.trim()) {
-        authStatusEl.textContent = "Firebase 관리자 비밀번호를 입력해 주세요.";
-        authStatusEl.hidden = false;
-        return;
-      }
-      authSubmitBtn.disabled = true;
-      authStatusEl.hidden = true;
-      try {
-        await firebaseApi.signInWithPassword(authEmailInput.value, pw);
-        hideInlineAuthPrompt();
-        onNotify("Firebase에 연결되었습니다. 이제 바로 답변·삭제할 수 있습니다.");
-      } catch (err) {
-        authStatusEl.textContent = (err && err.message) || "Firebase 로그인에 실패했습니다.";
-        authStatusEl.hidden = false;
-      } finally {
-        authSubmitBtn.disabled = false;
-      }
-    });
-
     function renderPostItem(post) {
       var li = createEl(doc, "li", "board-post");
       li.setAttribute("data-post-id", post.id);
@@ -358,9 +260,6 @@
         replyToggleBtn.type = "button";
         replyToggleBtn.disabled = busyPostId === post.id;
         replyToggleBtn.addEventListener("click", function () {
-          if (!ensureFirebaseModeratorReady()) {
-            return;
-          }
           confirmDeleteId = null;
           editingReplyId = editingReplyId === post.id ? null : post.id;
           renderPosts();
@@ -584,9 +483,6 @@
       if (busyPostId || destroyed) {
         return;
       }
-      if (!ensureFirebaseModeratorReady()) {
-        return;
-      }
       if (confirmDeleteId !== postId) {
         confirmDeleteId = postId;
         editingReplyId = null;
@@ -624,9 +520,6 @@
 
     async function handleReplySave(postId, rawReply) {
       if (busyPostId || destroyed) {
-        return;
-      }
-      if (!ensureFirebaseModeratorReady()) {
         return;
       }
       var cleanReply = typeof rawReply === "string" ? rawReply.trim() : "";
@@ -707,7 +600,6 @@
       }
       confirmDeleteId = null;
       editingReplyId = null;
-      hideInlineAuthPrompt();
       modalEl.hidden = true;
       modalEl.setAttribute("aria-hidden", "true");
       onOpenChange(false);
@@ -718,7 +610,6 @@
       if (!adminUnlocked) {
         confirmDeleteId = null;
         editingReplyId = null;
-        hideInlineAuthPrompt();
       }
       if (isOpen()) {
         renderPosts();

@@ -745,6 +745,9 @@
     function lock() {
       unlocked = false;
       writeSessionUnlocked(false);
+      if (global.PortfolioFirebase && typeof global.PortfolioFirebase.signOut === "function") {
+        global.PortfolioFirebase.signOut();
+      }
       publishEpoch += 1;
       statsEpoch += 1;
       if (isOpen()) {
@@ -773,40 +776,13 @@
         on: { click: close }
       });
 
-      var hasFirebaseAuthApi = Boolean(
-        global.PortfolioFirebase &&
-        typeof global.PortfolioFirebase.signInWithPassword === "function"
-      );
-      var storedFirebaseAuth = (
-        hasFirebaseAuthApi &&
-        typeof global.PortfolioFirebase.getStoredAuth === "function"
-      )
-        ? global.PortfolioFirebase.getStoredAuth()
-        : null;
-      var needsFirebaseEmail = hasFirebaseAuthApi && !storedFirebaseAuth;
-
-      var emailInput = needsFirebaseEmail
-        ? el("input", {
-            className: "admin-input",
-            props: { value: "admin@sabujaak.school" },
-            attrs: {
-              id: "admin-auth-email",
-              type: "email",
-              autocomplete: "username",
-              placeholder: "admin@sabujaak.school"
-            }
-          })
-        : null;
-
       var pwInput = el("input", {
         className: "admin-input",
         attrs: {
           id: "admin-password-input",
           type: "password",
           autocomplete: "current-password",
-          placeholder: needsFirebaseEmail
-            ? "Firebase 관리자 비밀번호 입력"
-            : "관리자 또는 Firebase 비밀번호 입력"
+          placeholder: "관리자 비밀번호 입력"
         }
       });
 
@@ -828,94 +804,61 @@
         on: { click: close }
       });
 
-      var formChildren = [];
-      if (emailInput) {
-        formChildren.push(createFieldGroup("관리자 이메일", emailInput, "admin-auth-email"));
-      }
-      formChildren.push(createFieldGroup("비밀번호", pwInput, "admin-password-input"));
-      formChildren.push(errorEl);
-      formChildren.push(
-        el("div", {
-          className: "admin-auth-actions",
-          children: [cancelBtn, submitBtn]
-        })
-      );
+      var finishUnlock = function () {
+        errorEl.textContent = "";
+        unlocked = true;
+        writeSessionUnlocked(true);
+        onAuthChanged(true);
+        renderAdminPanel();
+      };
 
       var form = el("form", {
         className: "admin-auth-form",
         on: {
-          submit: async function (event) {
+          submit: function (event) {
             if (event && typeof event.preventDefault === "function") {
               event.preventDefault();
             }
             var rawPassword = pwInput.value == null ? "" : String(pwInput.value);
-            var isLocalPasscode = verifyAdminPassword(rawPassword);
-
-            if (isLocalPasscode && (!hasFirebaseAuthApi || storedFirebaseAuth)) {
-              errorEl.textContent = "";
-              unlocked = true;
-              writeSessionUnlocked(true);
-              onAuthChanged(true);
-              renderAdminPanel();
+            if (!verifyAdminPassword(rawPassword)) {
+              errorEl.textContent = "비밀번호가 올바르지 않습니다.";
+              if (typeof pwInput.focus === "function") {
+                pwInput.focus();
+              }
+              if (typeof pwInput.select === "function") {
+                pwInput.select();
+              }
               return;
             }
 
-            if (hasFirebaseAuthApi) {
-              if (isLocalPasscode && !storedFirebaseAuth) {
-                errorEl.textContent = "Firebase 연동을 위해 Firebase 관리자 비밀번호를 입력해 주세요. (최초 1회)";
-                if (typeof pwInput.focus === "function") {
-                  pwInput.focus();
-                }
-                if (typeof pwInput.select === "function") {
-                  pwInput.select();
-                }
-                return;
-              }
-
-              var emailVal = emailInput
-                ? String(emailInput.value || "").trim()
-                : String((storedFirebaseAuth && storedFirebaseAuth.email) || "admin@sabujaak.school");
-              if (!rawPassword.trim()) {
-                errorEl.textContent = "비밀번호를 입력해 주세요.";
-                if (typeof pwInput.focus === "function") {
-                  pwInput.focus();
-                }
-                return;
-              }
-
+            if (
+              global.PortfolioFirebase &&
+              typeof global.PortfolioFirebase.signInWithAdminPasscode === "function"
+            ) {
               submitBtn.disabled = true;
               errorEl.textContent = "";
-              try {
-                await global.PortfolioFirebase.signInWithPassword(emailVal, rawPassword);
-                unlocked = true;
-                writeSessionUnlocked(true);
-                onAuthChanged(true);
-                renderAdminPanel();
-                onToast("관리자 모드 및 Firebase 로그인이 완료되었습니다.");
-              } catch (err) {
-                errorEl.textContent = (err && err.message) || "비밀번호가 올바르지 않습니다.";
-                if (typeof pwInput.focus === "function") {
-                  pwInput.focus();
-                }
-                if (typeof pwInput.select === "function") {
-                  pwInput.select();
-                }
-              } finally {
-                submitBtn.disabled = false;
-              }
+              Promise.resolve(global.PortfolioFirebase.signInWithAdminPasscode(rawPassword))
+                .catch(function () {
+                  return null;
+                })
+                .then(function () {
+                  submitBtn.disabled = false;
+                  finishUnlock();
+                });
               return;
             }
 
-            errorEl.textContent = "비밀번호가 올바르지 않습니다.";
-            if (typeof pwInput.focus === "function") {
-              pwInput.focus();
-            }
-            if (typeof pwInput.select === "function") {
-              pwInput.select();
-            }
+            finishUnlock();
           }
         },
-        children: formChildren
+        children: [
+          createFieldGroup("비밀번호", pwInput, "admin-password-input"),
+          errorEl,
+          el("div", {
+            className: "admin-auth-actions",
+            children: [cancelBtn, submitBtn]
+          })
+        ]
       });
 
       var authBox = el("div", {
@@ -928,9 +871,7 @@
           }),
           el("p", {
             className: "admin-auth-desc",
-            text: needsFirebaseEmail
-              ? "관리자 로그인 한 번으로 앱 관리·게시판 답변/삭제·Firebase 즉시 게시를 모두 이용할 수 있습니다."
-              : "웹앱을 등록·수정하거나 게시판을 관리하려면 관리자 비밀번호를 입력하세요."
+            text: "웹앱 등록·수정, 즉시 게시, 게시판 답변·삭제를 위해 관리자 비밀번호를 입력하세요."
           }),
           form
         ]
@@ -1325,142 +1266,12 @@
         global.PortfolioFirebase &&
         typeof global.PortfolioFirebase.publishCatalogToFirebase === "function"
       );
-      var fbEmailInput = null;
-      var fbPwInput = null;
-      var fbLoginBtn = null;
-      var fbLogoutBtn = null;
-      var fbStatusEl = null;
-      var fbCredsRow = null;
-      var fbSectionEl = null;
-
-      function refreshFirebaseAuthUi() {
-        if (!hasFirebaseSync || !fbStatusEl) {
-          return;
-        }
-        var stored = typeof global.PortfolioFirebase.getStoredAuth === "function"
-          ? global.PortfolioFirebase.getStoredAuth()
-          : null;
-        if (stored && stored.email) {
-          fbStatusEl.textContent = "Firebase 연결됨 (" + stored.email + ") · 토큰 없이 바로 게시할 수 있습니다.";
-          fbStatusEl.className = "admin-github-status is-ok";
-          if (fbCredsRow) {
-            fbCredsRow.hidden = true;
-          }
-          if (fbLogoutBtn) {
-            fbLogoutBtn.hidden = false;
-          }
-        } else {
-          if (!fbStatusEl.textContent || fbStatusEl.className.indexOf("is-error") === -1) {
-            fbStatusEl.textContent = "최초 1회 Firebase 관리자 이메일과 비밀번호로 로그인하면 이후 브라우저에 유지됩니다.";
-            fbStatusEl.className = "admin-github-status";
-          }
-          if (fbCredsRow) {
-            fbCredsRow.hidden = false;
-          }
-          if (fbLogoutBtn) {
-            fbLogoutBtn.hidden = true;
-          }
-        }
-      }
-
-      if (hasFirebaseSync) {
-        fbEmailInput = el("input", {
-          className: "admin-input",
-          props: { value: "admin@sabujaak.school" },
-          attrs: {
-            id: "admin-firebase-email",
-            type: "email",
-            autocomplete: "username",
-            placeholder: "admin@sabujaak.school"
-          }
-        });
-        fbPwInput = el("input", {
-          className: "admin-input",
-          attrs: {
-            id: "admin-firebase-password",
-            type: "password",
-            autocomplete: "current-password",
-            placeholder: "Firebase 관리자 비밀번호"
-          }
-        });
-        fbStatusEl = el("p", {
-          className: "admin-github-status",
-          attrs: { id: "admin-firebase-status", role: "status" }
-        });
-        fbLoginBtn = el("button", {
-          className: "btn-secondary",
-          text: "Firebase 로그인",
-          props: { type: "button" },
-          attrs: { id: "admin-firebase-login-btn" },
-          on: {
-            click: async function () {
-              fbLoginBtn.disabled = true;
-              fbStatusEl.textContent = "Firebase 로그인 중...";
-              fbStatusEl.className = "admin-github-status is-loading";
-              try {
-                await global.PortfolioFirebase.signInWithPassword(fbEmailInput.value, fbPwInput.value);
-                fbPwInput.value = "";
-                refreshFirebaseAuthUi();
-                onAuthChanged(unlocked);
-                onToast("Firebase에 로그인되었습니다.");
-              } catch (err) {
-                var msg = err && err.message ? err.message : "Firebase 로그인에 실패했습니다.";
-                fbStatusEl.textContent = msg;
-                fbStatusEl.className = "admin-github-status is-error";
-                onToast(msg);
-              } finally {
-                fbLoginBtn.disabled = false;
-              }
-            }
-          }
-        });
-        fbLogoutBtn = el("button", {
-          className: "btn-secondary",
-          text: "Firebase 로그아웃",
-          props: { type: "button", hidden: true },
-          attrs: { id: "admin-firebase-logout-btn" },
-          on: {
-            click: function () {
-              if (typeof global.PortfolioFirebase.signOut === "function") {
-                global.PortfolioFirebase.signOut();
-              }
-              fbStatusEl.textContent = "";
-              fbStatusEl.className = "admin-github-status";
-              refreshFirebaseAuthUi();
-              onAuthChanged(unlocked);
-              onToast("Firebase에서 로그아웃되었습니다.");
-            }
-          }
-        });
-
-        fbCredsRow = el("div", {
-          className: "admin-firebase-creds",
-          children: [
-            el("div", {
-              className: "admin-row-2",
-              children: [
-                createFieldGroup("관리자 이메일", fbEmailInput, "admin-firebase-email"),
-                createFieldGroup("비밀번호", fbPwInput, "admin-firebase-password")
-              ]
-            }),
-            fbLoginBtn
-          ]
-        });
-
-        fbSectionEl = el("section", {
-          className: "admin-form-section admin-firebase-section",
-          children: [
-            el("h3", { className: "admin-section-title", text: "4. Firebase 즉시 게시 (PAT 불필요)" }),
-            fbCredsRow,
-            el("div", {
-              className: "admin-firebase-status-row",
-              children: [fbStatusEl, fbLogoutBtn]
-            })
-          ]
-        });
-
-        refreshFirebaseAuthUi();
-      }
+      var fbStatusEl = hasFirebaseSync
+        ? el("p", {
+            className: "admin-github-status",
+            attrs: { id: "admin-firebase-status", role: "status" }
+          })
+        : null;
 
       var hasStatsCapability = Boolean(
         hasFirebaseSync ||
@@ -2506,26 +2317,19 @@
                   var result = await global.PortfolioFirebase.publishCatalogToFirebase({
                     config: getConfig(),
                     apps: payload.appsToPublish,
-                    deletedIds: payload.pendingDeletedIds,
-                    email: fbEmailInput ? fbEmailInput.value : "",
-                    password: fbPwInput ? fbPwInput.value : ""
+                    deletedIds: payload.pendingDeletedIds
                   });
 
                   if (myPublishEpoch !== publishEpoch || !isOpen() || !isUnlocked()) {
                     return;
                   }
 
-                  if (fbPwInput) {
-                    fbPwInput.value = "";
-                  }
-
                   var publishedApps = Array.isArray(result.updatedApps)
                     ? result.updatedApps
                     : payload.appsToPublish;
                   applyPublishedResult(publishedApps, payload.hasFormSubmission, payload.nextEditingId);
-                  refreshFirebaseAuthUi();
 
-                  var successMsg = "Firebase에 즉시 게시되었습니다. 지금 바로 모든 방문자에게 반영됩니다.";
+                  var successMsg = "실시간 저장소에 즉시 게시되었습니다. 지금 바로 모든 방문자에게 반영됩니다.";
                   fbStatusEl.textContent = successMsg;
                   fbStatusEl.className = "admin-github-status is-ok";
                   onToast(successMsg);
@@ -2533,10 +2337,9 @@
                   if (myPublishEpoch !== publishEpoch || !isOpen() || !isUnlocked()) {
                     return;
                   }
-                  var errMsg = err && err.message ? err.message : "Firebase 게시 중 오류가 발생했습니다.";
+                  var errMsg = err && err.message ? err.message : "게시 중 오류가 발생했습니다.";
                   fbStatusEl.textContent = errMsg;
                   fbStatusEl.className = "admin-github-status is-error";
-                  refreshFirebaseAuthUi();
                   onToast(errMsg);
                 } finally {
                   if (myPublishEpoch === publishEpoch) {
@@ -2777,7 +2580,7 @@
             ]
           }),
           formErrorEl,
-          fbSectionEl,
+          fbStatusEl,
           githubDetailsEl
         ]
       });

@@ -4,7 +4,8 @@
   var FIREBASE_CONFIG = {
     projectId: "sabujaak-school",
     databaseURL: "https://sabujaak-school-default-rtdb.asia-southeast1.firebasedatabase.app",
-    apiKey: "AIzaSyBZ-VayXg8B9m4k2zv5ife61UiBXtpud7Q"
+    apiKey: "AIzaSyBZ-VayXg8B9m4k2zv5ife61UiBXtpud7Q",
+    adminAuthUrl: "https://sabujaak-admin-auth.baekbeom99.workers.dev"
   };
 
   var AUTH_STORAGE_KEY = "ys_portfolio_firebase_auth";
@@ -266,6 +267,47 @@
     };
   }
 
+  async function signInWithAdminPasscode(passcode, options) {
+    var opts = options || {};
+    var fetchFn = getFetch(opts.fetchImpl);
+    if (!fetchFn) {
+      throw new Error("네트워크 요청 기능(fetch)을 사용할 수 없습니다.");
+    }
+    var rawPasscode = typeof passcode === "string" ? passcode : "";
+    if (!rawPasscode) {
+      throw new Error("비밀번호를 입력해 주세요.");
+    }
+
+    var endpoint = trimString(opts.authUrl) || FIREBASE_CONFIG.adminAuthUrl;
+    var res = await fetchFn(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ passcode: rawPasscode })
+    });
+
+    var data = res && typeof res.json === "function" ? await res.json().catch(function () { return null; }) : null;
+    if (!res || !res.ok || !data || !data.idToken) {
+      var errMsg = (data && data.error) || (res && res.status === 401 ? "비밀번호가 올바르지 않습니다." : "관리자 서버 인증에 실패했습니다.");
+      throw new Error(errMsg);
+    }
+
+    var expiresInSec = Number(data.expiresIn) || 3600;
+    var session = {
+      email: data.email || "admin@sabujaak.school",
+      uid: data.uid || "",
+      idToken: data.idToken,
+      refreshToken: data.refreshToken || "",
+      expiresAt: Date.now() + expiresInSec * 1000
+    };
+    writeStoredSession(session, opts.storage);
+    return {
+      email: session.email,
+      uid: session.uid,
+      idToken: session.idToken,
+      expiresAt: session.expiresAt
+    };
+  }
+
   async function getValidIdToken(options) {
     var opts = options || {};
     var session = readStoredSession(opts.storage);
@@ -475,7 +517,7 @@
     }
 
     if (!idToken) {
-      throw new Error("Firebase 관리자 로그인이 필요합니다. 이메일과 비밀번호로 로그인해 주세요.");
+      throw new Error("관리자 인증이 만료되었습니다. 상단 '잠금' 후 관리자 비밀번호를 다시 입력해 주세요.");
     }
 
     var dbUrl = normalizeDatabaseUrl(opts.databaseURL);
@@ -657,7 +699,7 @@
       apiKey: opts.apiKey
     });
     if (!idToken) {
-      throw new Error("관리자 Firebase 로그인이 필요합니다. 관리자 패널에서 먼저 로그인해 주세요.");
+      throw new Error("관리자 인증이 만료되었습니다. 상단 '잠금' 후 관리자 비밀번호를 다시 입력해 주세요.");
     }
     return idToken;
   }
@@ -666,7 +708,7 @@
     var status = res && typeof res.status === "number" ? res.status : 0;
     if (status === 401 || status === 403) {
       clearStoredSession(storage);
-      throw new Error("Firebase 쓰기 권한이 없거나 로그인 세션이 만료되었습니다. 다시 로그인해 주세요.");
+      throw new Error("관리자 권한이 없거나 세션이 만료되었습니다. 관리자 모드에서 다시 인증해 주세요.");
     }
     throw new Error(actionLabel + " 중 오류가 발생했습니다. (" + status + ")");
   }
@@ -742,6 +784,7 @@
     normalizeBoardPosts: normalizeBoardPosts,
     getStoredAuth: getStoredAuth,
     signInWithPassword: signInWithPassword,
+    signInWithAdminPasscode: signInWithAdminPasscode,
     getValidIdToken: getValidIdToken,
     signOut: signOut,
     loadCatalog: loadCatalog,

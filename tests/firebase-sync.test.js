@@ -597,6 +597,39 @@ test("replyBoardPost and deleteBoardPost require auth token, validate IDs, and h
   assert.match(requests[1].url, /\/board\/-O10\.json\?auth=token-ok$/);
 
   forceUnauthorized = true;
-  await assert.rejects(() => PortfolioFirebase.deleteBoardPost("-O10"), /로그인/);
+  await assert.rejects(() => PortfolioFirebase.deleteBoardPost("-O10"), /관리자/);
   assert.equal(localStorage.getItem("ys_portfolio_firebase_auth"), null);
+});
+
+test("signInWithAdminPasscode exchanges passcode for Firebase session token", async () => {
+  const localStorage = createMemoryStorage();
+  const { PortfolioFirebase } = loadFirebaseModule({
+    localStorage,
+    fetchImpl: async (url, init = {}) => {
+      if (String(url).includes("sabujaak-admin-auth") && init.method === "POST") {
+        const body = JSON.parse(init.body);
+        if (body.passcode === "gPqk") {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              email: "admin@sabujaak.school",
+              uid: "zNS57lhTOXMCDrbBwhAV2US5i0w1",
+              idToken: "worker-tok",
+              refreshToken: "worker-ref",
+              expiresIn: 3600
+            })
+          };
+        }
+        return { ok: false, status: 401, json: async () => ({ error: "비밀번호가 올바르지 않습니다." }) };
+      }
+      return { ok: false, status: 404 };
+    }
+  });
+
+  await assert.rejects(() => PortfolioFirebase.signInWithAdminPasscode("bad"), /비밀번호가 올바르지 않습니다/);
+  const session = await PortfolioFirebase.signInWithAdminPasscode("gPqk");
+  assert.equal(session.uid, "zNS57lhTOXMCDrbBwhAV2US5i0w1");
+  assert.equal(session.idToken, "worker-tok");
+  assert.equal(PortfolioFirebase.getStoredAuth().email, "admin@sabujaak.school");
 });

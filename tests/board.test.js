@@ -398,19 +398,12 @@ test("PortfolioBoard supports admin inline reply and 2-step delete moderation", 
   // Admin locked: no delete/reply buttons rendered
   assert.equal(h.containerEl.querySelectorAll(".board-delete-btn").length, 0);
   assert.equal(h.containerEl.querySelectorAll(".board-reply-toggle-btn").length, 0);
+  assert.equal(h.dom.elementsById.get("board-auth-form"), undefined, "No Firebase login form in board");
 
-  // Unlock admin without Firebase token: buttons appear, clicking opens inline Firebase connect prompt
+  // Unlock admin (session token already obtained on Admin Mode login): reply and 2-step delete work directly
+  h.setStoredAuth({ uid: "zNS57lhTOXMCDrbBwhAV2US5i0w1", expiresAt: Date.now() + 3600000 });
   h.setAdminUnlocked(true);
   assert.equal(h.containerEl.querySelectorAll(".board-delete-btn").length, 1);
-  h.containerEl.querySelector(".board-delete-btn").click();
-  assert.equal(h.calls.delete.length, 0);
-  const inlineAuthForm = h.dom.elementsById.get("board-auth-form");
-  assert.ok(inlineAuthForm, "Expected inline Firebase login prompt when session missing");
-
-  h.dom.elementsById.get("board-auth-password").value = "firebase-secret-pw";
-  inlineAuthForm.dispatchEvent({ type: "submit", preventDefault() {} });
-  await new Promise((r) => setTimeout(r, 15));
-  assert.equal(h.dom.elementsById.get("board-auth-form").hidden, true);
 
   h.containerEl.querySelector(".board-reply-toggle-btn").click();
   const replyInput = h.containerEl.querySelector(".board-reply-input");
