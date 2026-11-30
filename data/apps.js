@@ -179,7 +179,7 @@ window.PORTFOLIO_APPS = [
     "thumbnail": "./assets/thumbnails/app-c264595d.png",
     "thumbnailFit": "auto",
     "launchType": "external",
-    "url": "https://baekbeom99-dotcom.github.io/catch-gugumon/",
+    "url": "https://catch-gugumon.baekbeom99.workers.dev/",
     "embedMode": "newTab",
     "tags": [
       "교육",
