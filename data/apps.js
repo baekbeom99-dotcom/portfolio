@@ -308,5 +308,28 @@ window.PORTFOLIO_APPS = [
     ],
     "featured": false,
     "createdAt": "2026-11-29"
+  },
+  {
+    "id": "learning-farm",
+    "title": "공공팜팜 · 학습 농장",
+    "tagline": "문제를 풀어 포인트를 모으고 작물 재배·동물 친구·농장 건설을 즐기는 학습용 농장 게임",
+    "purpose": "영어·학습 퀴즈 문제를 풀며 씨앗을 심고 수확하고, 귀여운 동물 친구와 농장 건물을 꾸며 자기주도 학습 동기를 높일 수 있도록 제작한 학습용 농장 웹앱입니다.",
+    "audience": "초등학생, 교사 및 재미있게 복습하고 싶은 학습자",
+    "description": [
+      "문제 풀기 기능으로 학습 문제를 해결하고 별과 코인 포인트를 모아 농장을 가꿀 수 있습니다.",
+      "작물 재배, 동물 친구, 건물 건설 및 마을 배치 기능으로 나만의 농장을 꾸며볼 수 있습니다.",
+      "PC·태블릿·모바일 브라우저에서 별도 설치 없이 바로 실행할 수 있습니다."
+    ],
+    "thumbnail": "./assets/thumbnails/learning-farm.jpg",
+    "thumbnailFit": "auto",
+    "launchType": "external",
+    "url": "https://learning-farm.baekbeom99.workers.dev/",
+    "embedMode": "newTab",
+    "tags": [
+      "교육",
+      "영어"
+    ],
+    "featured": false,
+    "createdAt": "2026-12-07"
   }
 ];
