@@ -343,7 +343,7 @@ window.PORTFOLIO_APPS = [
       "키오스크 모드: 적립된 독서 포인트로 상품 목록을 확인하고 QR 스캔으로 결제할 수 있습니다.",
       "관리자 모드: 학생별 독서 시간·포인트 관리, 키오스크 상품 관리 및 Firebase 동기화를 지원합니다."
     ],
-    "thumbnail": "",
+    "thumbnail": "./assets/thumbnails/chaekpybara.jpg",
     "thumbnailFit": "auto",
     "launchType": "external",
     "url": "https://baekbeom99-dotcom.github.io/chaekpybara/",
