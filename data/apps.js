@@ -331,5 +331,28 @@ window.PORTFOLIO_APPS = [
     ],
     "featured": false,
     "createdAt": "2026-12-07"
+  },
+  {
+    "id": "chaekpybara",
+    "title": "책피바라 · 반짝 독서마라톤",
+    "tagline": "카메라·마이크로 실제 독서 시간을 측정하고 포인트 키오스크까지 연동하는 독서의 달 웹앱",
+    "purpose": "태블릿 전면 카메라와 마이크 소음 측정으로 학생의 실제 독서 시간을 측정하고, 적립된 독서 포인트로 키오스크 상점 결제 및 학급 관리까지 진행할 수 있도록 제작한 독서의 달 웹앱입니다.",
+    "audience": "초·중·고 학생, 교사 및 독서의 달 행사 운영자",
+    "description": [
+      "학생 모드: 이름 입력 후 3초 주변 소음 측정 뒤 독서를 시작하며, 자리 이탈·딴짓 시 시간이 멈추고 테두리가 붉게 표시됩니다.",
+      "키오스크 모드: 적립된 독서 포인트로 상품 목록을 확인하고 QR 스캔으로 결제할 수 있습니다.",
+      "관리자 모드: 학생별 독서 시간·포인트 관리, 키오스크 상품 관리 및 Firebase 동기화를 지원합니다."
+    ],
+    "thumbnail": "",
+    "thumbnailFit": "auto",
+    "launchType": "external",
+    "url": "https://baekbeom99-dotcom.github.io/chaekpybara/",
+    "embedMode": "newTab",
+    "tags": [
+      "교육",
+      "독서"
+    ],
+    "featured": false,
+    "createdAt": "2026-12-10"
   }
 ];
