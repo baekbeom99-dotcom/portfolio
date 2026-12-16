@@ -354,5 +354,28 @@ window.PORTFOLIO_APPS = [
     ],
     "featured": false,
     "createdAt": "2026-12-10"
+  },
+  {
+    "id": "hangul-forest",
+    "title": "한글숲 친구들",
+    "tagline": "숲속 동물 친구들과 놀이로 배우는 재미있는 한글 학습 웹앱",
+    "purpose": "자음·모음과 낱말 듣기, 쓰기, 글자 만들기 등 다양한 놀이를 통해 유아·초등 저학년 학습자가 한글을 즐겁게 익힐 수 있도록 제작한 한글 학습 웹앱입니다.",
+    "audience": "유아·초등 저학년, 학부모 및 한글 기초 학습자",
+    "description": [
+      "귀여운 숲속 동물 친구들과 함께 듣기·쓰기·글자 놀이 활동으로 한글을 자연스럽게 익힐 수 있습니다.",
+      "요리·보살피기·잡기 등 미니게임 요소와 보호자용 안내 기능으로 스스로 재미있게 복습할 수 있습니다.",
+      "PC와 태블릿·모바일 브라우저에서 별도 설치 없이 바로 이용할 수 있습니다."
+    ],
+    "thumbnail": "./assets/thumbnails/hangul-forest.jpg",
+    "thumbnailFit": "auto",
+    "launchType": "external",
+    "url": "https://hangul-forest.baekbeom99.workers.dev/",
+    "embedMode": "newTab",
+    "tags": [
+      "교육",
+      "한글"
+    ],
+    "featured": false,
+    "createdAt": "2026-12-16"
   }
 ];
