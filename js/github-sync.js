@@ -406,7 +406,7 @@
     var rawFit = trimString(src.thumbnailFit);
     var thumbnailFit = hasOwn(VALID_THUMBNAIL_FITS, rawFit) ? rawFit : "auto";
 
-    return {
+    var record = {
       id: trimString(src.id),
       title: trimString(src.title),
       tagline: trimString(src.tagline),
@@ -422,6 +422,21 @@
       featured: Boolean(src.featured),
       createdAt: trimString(src.createdAt)
     };
+
+    var allowedOs = trimString(src.allowedOs).toLowerCase();
+    if (allowedOs === "windows") {
+      record.allowedOs = "windows";
+    }
+    var ctaLabel = trimString(src.ctaLabel);
+    if (ctaLabel) {
+      record.ctaLabel = ctaLabel;
+    }
+    var video = trimString(src.video);
+    if (video) {
+      record.video = video;
+    }
+
+    return record;
   }
 
   function sanitizeConfig(config) {

@@ -377,5 +377,34 @@ window.PORTFOLIO_APPS = [
     ],
     "featured": false,
     "createdAt": "2026-12-16"
+  },
+  {
+    "id": "desktop-helper",
+    "title": "바탕화면 도우미",
+    "tagline": "사진 편집·PDF·압축·폴더 정리·화면 도구(Alt+1~4)·수업 타이머/QR/급식·날씨를 한 번에 쓰는 Windows 전용 도우미",
+    "purpose": "바탕화면 캐릭터에 사진을 끌어다 놓고 누끼 따기·얼굴 가리기·색칠 도안·PDF 변환·압축·폴더 정리·화면 캡처/확대/그리기/OCR·수업 도구까지 한 번에 실행할 수 있도록 제작한 Windows PC 전용 프로그램입니다.",
+    "audience": "교사, 학생 및 Windows PC 사용자 (Windows 운영체제 전용)",
+    "description": [
+      "사진 바꾸기 (사진을 캐릭터에 끌어다 놓기): 누끼 따기(배경 지우기), 얼굴 가리기(흐리기·모자이크), 용량 줄이기, 색칠 도안(5단계, 미리 보기), 사진 한 장에 모으기, 사진을 PDF로",
+      "PDF: PDF 합치기, PDF 나누기, PDF를 사진으로",
+      "압축: 압축하기, 압축 풀기",
+      "정리: 폴더 정리(종류별·날짜별, 이름 바꾸기, 되돌리기), 바탕화면 정리",
+      "화면 도구 (단축키): 화면 확대(Alt+1), 화면에 그리기(Alt+2), 캡처(Alt+3), 글자 복사(Alt+4), 화면에 고정",
+      "수업: 수업 타이머, QR 만들기와 크게 보기, 오늘 급식과 날씨(아침 알림)"
+    ],
+    "thumbnail": "./assets/thumbnails/desktop-helper.jpg",
+    "thumbnailFit": "auto",
+    "video": "./assets/videos/desktop-helper.mp4",
+    "allowedOs": "windows",
+    "ctaLabel": "다운로드",
+    "launchType": "external",
+    "url": "https://siyongyi.baekbeom99.workers.dev/",
+    "embedMode": "newTab",
+    "tags": [
+      "교육",
+      "일상생활"
+    ],
+    "featured": false,
+    "createdAt": "2026-12-21"
   }
 ];

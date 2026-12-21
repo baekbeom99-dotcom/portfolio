@@ -222,7 +222,7 @@
     return getSafeUrl(url, ["https://", "http://", "mailto:"]);
   }
 
-  function isSafeRelativeAppsPath(trimmed) {
+  function isSafeRelativeSubpath(trimmed, prefixLength) {
     if (trimmed.indexOf("\\") !== -1) {
       return false;
     }
@@ -240,7 +240,7 @@
     ) {
       return false;
     }
-    var subPath = decodedPath.slice(7);
+    var subPath = decodedPath.slice(prefixLength);
     if (!subPath || /^(?:\.\/)*\.?$/.test(subPath)) {
       return false;
     }
@@ -252,10 +252,42 @@
     if (!safe) {
       return null;
     }
-    if (safe.toLowerCase().indexOf("./apps/") === 0 && !isSafeRelativeAppsPath(safe)) {
+    if (safe.toLowerCase().indexOf("./apps/") === 0 && !isSafeRelativeSubpath(safe, 7)) {
       return null;
     }
     return safe;
+  }
+
+  function getSafeVideoUrl(url) {
+    var safe = getSafeUrl(url, ["https://", "http://", "./assets/"]);
+    if (!safe) {
+      return null;
+    }
+    if (safe.toLowerCase().indexOf("./assets/") === 0 && !isSafeRelativeSubpath(safe, 9)) {
+      return null;
+    }
+    return safe;
+  }
+
+  /**
+   * Detects whether the current visitor environment is Windows.
+   */
+  function isWindowsClient(navOverride) {
+    var nav = navOverride !== undefined
+      ? navOverride
+      : (typeof navigator !== "undefined" ? navigator : global.navigator);
+    if (!nav || typeof nav !== "object") {
+      return false;
+    }
+    if (nav.userAgentData && typeof nav.userAgentData.platform === "string" && nav.userAgentData.platform.trim()) {
+      return nav.userAgentData.platform.trim().toLowerCase() === "windows";
+    }
+    var ua = typeof nav.userAgent === "string" ? nav.userAgent : "";
+    if (/Windows NT|Win64|Win32|WOW64/i.test(ua)) {
+      return true;
+    }
+    var plat = typeof nav.platform === "string" ? nav.platform : "";
+    return /^Win/i.test(plat);
   }
 
   function getSafeThumbnailUrl(url) {
@@ -279,11 +311,17 @@
     return null;
   }
 
-  function getLaunchTypeLabel(launchType) {
+  function getLaunchTypeLabel(launchType, app) {
+    if (app && app.allowedOs === "windows") {
+      return "Windows 전용";
+    }
     return launchType === "embedded" ? "직접 탑재" : "웹 링크";
   }
 
-  function getLaunchBadgeClass(launchType) {
+  function getLaunchBadgeClass(launchType, app) {
+    if (app && app.allowedOs === "windows") {
+      return "launch-badge is-windows";
+    }
     return launchType === "embedded"
       ? "launch-badge is-embedded"
       : "launch-badge is-external";
@@ -607,8 +645,8 @@
     var thumbFrame = buildThumbnailFrame("app-card-thumb", "app-card-img", app, true);
     thumbFrame.appendChild(
       el("span", {
-        className: getLaunchBadgeClass(app.launchType),
-        text: getLaunchTypeLabel(app.launchType)
+        className: getLaunchBadgeClass(app.launchType, app),
+        text: getLaunchTypeLabel(app.launchType, app)
       })
     );
 
@@ -795,6 +833,18 @@
     if (!modalEl) {
       return;
     }
+    if (modalEl.querySelectorAll) {
+      var openVideos = modalEl.querySelectorAll("video");
+      for (var v = 0; v < openVideos.length; v += 1) {
+        if (openVideos[v] && typeof openVideos[v].pause === "function") {
+          try {
+            openVideos[v].pause();
+          } catch (_err) {
+            // Ignore pause error in non-media mocks
+          }
+        }
+      }
+    }
     clearElement(modalEl);
 
     if (!app) {
@@ -833,8 +883,8 @@
 
     var headerMetaChildren = [
       el("span", {
-        className: getLaunchBadgeClass(app.launchType),
-        text: getLaunchTypeLabel(app.launchType)
+        className: getLaunchBadgeClass(app.launchType, app),
+        text: getLaunchTypeLabel(app.launchType, app)
       })
     ];
     if (
@@ -895,12 +945,65 @@
       ]
     });
 
+    var safeVideoUrl = getSafeVideoUrl(app.video);
+    if (safeVideoUrl) {
+      var videoProps = {
+        src: safeVideoUrl,
+        preload: "metadata"
+      };
+      var safePoster = getSafeThumbnailUrl(app.thumbnail);
+      if (safePoster) {
+        videoProps.poster = safePoster;
+      }
+      var videoEl = el("video", {
+        className: "modal-video-player",
+        props: videoProps,
+        attrs: {
+          controls: "true",
+          playsinline: "true"
+        }
+      });
+      var videoSection = createStructuredSection("소개 영상", videoEl);
+      videoSection.className = "modal-section modal-video-section";
+      sectionsBlock.appendChild(videoSection);
+    }
+
+    var isWindowsOs = callbacks && typeof callbacks.isWindows === "boolean"
+      ? callbacks.isWindows
+      : isWindowsClient();
+    var isWindowsRestricted = app.allowedOs === "windows" && !isWindowsOs;
+    var customCta = typeof app.ctaLabel === "string" && app.ctaLabel.trim()
+      ? app.ctaLabel.trim()
+      : "";
+
+    if (isWindowsRestricted) {
+      sectionsBlock.appendChild(
+        el("p", {
+          className: "modal-os-notice",
+          text: "이 프로그램은 Windows 운영체제(PC)에서만 다운로드 및 이용할 수 있습니다.",
+          attrs: { role: "alert" }
+        })
+      );
+    }
+
     var actionsBar = el("div", { className: "modal-actions" });
-    if (app.embedMode === "iframe") {
+    if (isWindowsRestricted) {
+      actionsBar.appendChild(
+        el("button", {
+          className: "btn-primary is-disabled",
+          text: customCta || "다운로드",
+          props: { type: "button", disabled: true },
+          attrs: {
+            "aria-disabled": "true",
+            "data-windows-blocked": "true"
+          }
+        })
+      );
+    } else if (app.embedMode === "iframe") {
       actionsBar.appendChild(
         el("button", {
           className: "btn-primary",
-          text: "포트폴리오에서 바로 실행",
+          text: customCta || "포트폴리오에서 바로 실행",
           props: { type: "button" },
           on: {
             click: function () {
@@ -914,7 +1017,7 @@
       );
     } else {
       actionsBar.appendChild(
-        createExternalActionLink("새 탭에서 실행", app.url, "btn-primary")
+        createExternalActionLink(customCta || "새 탭에서 실행", app.url, "btn-primary")
       );
     }
 
@@ -948,6 +1051,7 @@
   global.PortfolioRender = {
     createFallbackSvgDataUri: createFallbackSvgDataUri,
     buildThumbnailFrame: buildThumbnailFrame,
+    isWindowsClient: isWindowsClient,
     renderHeader: renderHeader,
     renderFilters: renderFilters,
     renderAppGrid: renderAppGrid,

@@ -768,3 +768,76 @@ test("buildThumbnailFrame applies adaptive contain/cover fitting and clears cont
   assert.equal(dataMain.src, "data:image/png;base64,iVBORw0KGgo=");
   assert.equal(dataAmbient.src, "data:image/png;base64,iVBORw0KGgo=");
 });
+
+test("isWindowsClient detects Windows platforms accurately and excludes mobile/Mac/Linux", () => {
+  const doc = createFakeDocument();
+  const { isWindowsClient } = loadRenderModule(doc);
+  assert.equal(typeof isWindowsClient, "function");
+
+  assert.equal(isWindowsClient({ userAgentData: { platform: "Windows" } }), true);
+  assert.equal(isWindowsClient({ userAgentData: { platform: "macOS" }, userAgent: "Mozilla/5.0 (Macintosh)" }), false);
+  assert.equal(isWindowsClient({ userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64)" }), true);
+  assert.equal(isWindowsClient({ platform: "Win32" }), true);
+  assert.equal(isWindowsClient({ userAgent: "Mozilla/5.0 (Linux; Android 14)" }), false);
+  assert.equal(isWindowsClient({ userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0)" }), false);
+  assert.equal(isWindowsClient(null), false);
+});
+
+test("renderAppGrid and renderDetailModal enforce Windows-only download, custom ctaLabel, and safe video preview", () => {
+  const doc = createFakeDocument();
+  const { renderAppGrid, renderDetailModal } = loadRenderModule(doc);
+
+  const windowsApp = {
+    id: "desktop-helper",
+    title: "바탕화면 도우미",
+    tagline: "Windows 전용 도우미",
+    purpose: "파일 정리 및 수업 도구",
+    audience: "Windows PC 사용자",
+    description: ["누끼 따기", "화면 확대(Alt+1)"],
+    thumbnail: "./assets/thumbnails/desktop-helper.jpg",
+    video: "./assets/videos/desktop-helper.mp4",
+    allowedOs: "windows",
+    ctaLabel: "다운로드",
+    launchType: "external",
+    url: "https://siyongyi.baekbeom99.workers.dev/",
+    embedMode: "newTab",
+    tags: ["교육"]
+  };
+
+  // Card displays Windows 전용 badge
+  const gridEl = doc.createElement("div");
+  renderAppGrid(gridEl, [windowsApp], { apps: [windowsApp] }, {});
+  const badge = findFirst(gridEl, (n) => n.classList.contains("launch-badge"));
+  assert.ok(badge);
+  assert.equal(badge.textContent, "Windows 전용");
+
+  // Windows client: 다운로드 <a> href is enabled and <video> renders cleanly
+  const modalWin = doc.createElement("div");
+  renderDetailModal(modalWin, windowsApp, { isWindows: true });
+  const winLink = findFirst(modalWin, (n) => n.tagName === "A" && n.textContent === "다운로드");
+  assert.ok(winLink, "Windows client must get active download link");
+  assert.equal(winLink.href, "https://siyongyi.baekbeom99.workers.dev/");
+  assert.equal(findFirst(modalWin, (n) => n.classList.contains("modal-os-notice")), null);
+
+  const videoEl = findFirst(modalWin, (n) => n.tagName === "VIDEO");
+  assert.ok(videoEl, "Safe local video must render <video>");
+  assert.equal(videoEl.src, "./assets/videos/desktop-helper.mp4");
+  assert.equal(videoEl.getAttribute("controls"), "true");
+
+  // Non-Windows client: 다운로드 button is disabled with zero download href and OS notice shown
+  const modalMac = doc.createElement("div");
+  renderDetailModal(modalMac, windowsApp, { isWindows: false });
+  assert.equal(findFirst(modalMac, (n) => n.tagName === "A" && n.textContent === "다운로드"), null);
+  const blockedBtn = findFirst(modalMac, (n) => n.tagName === "BUTTON" && n.textContent === "다운로드");
+  assert.ok(blockedBtn);
+  assert.equal(blockedBtn.getAttribute("aria-disabled"), "true");
+  const notice = findFirst(modalMac, (n) => n.classList.contains("modal-os-notice"));
+  assert.ok(notice);
+  assert.match(notice.textContent, /Windows/);
+
+  // Unsafe javascript: video URL is omitted
+  const unsafeVideoApp = { ...windowsApp, video: "javascript:alert(1)" };
+  const modalUnsafe = doc.createElement("div");
+  renderDetailModal(modalUnsafe, unsafeVideoApp, { isWindows: true });
+  assert.equal(findFirst(modalUnsafe, (n) => n.tagName === "VIDEO"), null);
+});

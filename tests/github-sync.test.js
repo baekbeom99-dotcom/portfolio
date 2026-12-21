@@ -136,6 +136,16 @@ test("sanitizeAppRecord strips transient _-prefixed keys and normalizes schema f
 
   const protoFitRecord = sanitizeAppRecord({ id: "c", thumbnailFit: "toString" });
   assert.equal(protoFitRecord.thumbnailFit, "auto");
+
+  const winRecord = sanitizeAppRecord({
+    id: "desktop-helper",
+    allowedOs: "WINDOWS",
+    ctaLabel: " 다운로드 ",
+    video: " ./assets/videos/desktop-helper.mp4 "
+  });
+  assert.equal(winRecord.allowedOs, "windows");
+  assert.equal(winRecord.ctaLabel, "다운로드");
+  assert.equal(winRecord.video, "./assets/videos/desktop-helper.mp4");
 });
 
 test("serializeAppsJs strips _pending* fields and round-trips through node:vm", () => {

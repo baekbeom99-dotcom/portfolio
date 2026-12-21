@@ -592,6 +592,12 @@ a {
   border: 1px solid rgba(3, 105, 161, 0.22);
 }
 
+.launch-badge.is-windows {
+  background: rgba(37, 99, 235, 0.92);
+  color: #ffffff;
+  border: 1px solid rgba(30, 64, 175, 0.35);
+}
+
 .app-card-body {
   flex: 1 1 auto;
   display: flex;
@@ -958,9 +964,39 @@ a {
 }
 
 .btn-primary[aria-disabled="true"],
-.btn-secondary[aria-disabled="true"] {
-  opacity: 0.45;
+.btn-secondary[aria-disabled="true"],
+.btn-primary.is-disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
   pointer-events: none;
+  box-shadow: none;
+  transform: none;
+}
+
+.modal-video-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.modal-video-player {
+  display: block;
+  width: 100%;
+  max-height: 360px;
+  border-radius: var(--radius-sm);
+  background: #0f172a;
+  border: 1px solid var(--border-strong);
+}
+
+.modal-os-notice {
+  margin: 0;
+  padding: 0.72rem 0.95rem;
+  border-radius: var(--radius-sm);
+  background: #fef2f2;
+  color: #b91c1c;
+  border: 1px solid rgba(220, 38, 38, 0.26);
+  font-size: 0.88rem;
+  font-weight: 700;
 }
 
 /* Live Viewer Overlay */

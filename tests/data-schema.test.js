@@ -56,6 +56,15 @@ function validateAppEntries(apps) {
       const thumbFile = path.resolve(ROOT, app.thumbnail);
       assert.equal(fs.existsSync(thumbFile), true, `Missing thumbnail file: ${app.thumbnail}`);
     }
+
+    if (app.video && app.video.startsWith("./")) {
+      const videoFile = path.resolve(ROOT, app.video);
+      assert.equal(fs.existsSync(videoFile), true, `Missing video file: ${app.video}`);
+    }
+
+    if (app.allowedOs !== undefined) {
+      assert.ok(["windows"].includes(app.allowedOs), `${app.id}.allowedOs must be windows`);
+    }
   }
 }
 
