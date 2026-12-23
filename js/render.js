@@ -865,6 +865,9 @@
     var onCopyShare = callbacks && typeof callbacks.onCopyShare === "function"
       ? callbacks.onCopyShare
       : function () {};
+    var onOpenPrivacy = callbacks && typeof callbacks.onOpenPrivacy === "function"
+      ? callbacks.onOpenPrivacy
+      : function () {};
 
     var backdrop = el("div", {
       className: "modal-backdrop",
@@ -1034,6 +1037,21 @@
       })
     );
 
+    if (app.privacyPolicy && typeof app.privacyPolicy === "object") {
+      actionsBar.appendChild(
+        el("button", {
+          className: "btn-secondary btn-privacy-policy",
+          text: "개인정보 처리방침",
+          props: { type: "button" },
+          on: {
+            click: function () {
+              onOpenPrivacy(app);
+            }
+          }
+        })
+      );
+    }
+
     var dialog = el("div", {
       className: "modal-dialog",
       attrs: {
@@ -1048,6 +1066,159 @@
     modalEl.appendChild(dialog);
   }
 
+  /**
+   * Renders the accessible privacy policy modal or hides it when policy is null.
+   */
+  function renderPrivacyModal(modalEl, policy, callbacks) {
+    if (!modalEl) {
+      return;
+    }
+    clearElement(modalEl);
+
+    if (!policy || typeof policy !== "object") {
+      modalEl.hidden = true;
+      modalEl.setAttribute("aria-hidden", "true");
+      return;
+    }
+
+    modalEl.hidden = false;
+    modalEl.setAttribute("aria-hidden", "false");
+
+    var onClose = callbacks && typeof callbacks.onClose === "function"
+      ? callbacks.onClose
+      : function () {};
+
+    var backdrop = el("div", {
+      className: "modal-backdrop",
+      on: { click: onClose }
+    });
+
+    var closeBtn = el("button", {
+      className: "modal-close",
+      text: "\u00D7",
+      props: { id: "privacy-close-btn", type: "button" },
+      attrs: { id: "privacy-close-btn", "aria-label": "닫기" },
+      on: { click: onClose }
+    });
+
+    var titleText = typeof policy.title === "string" && policy.title.trim()
+      ? policy.title.trim()
+      : "개인정보 처리방침";
+
+    var headerChildren = [
+      el("h2", {
+        className: "privacy-modal-title",
+        text: titleText,
+        props: { id: "privacy-modal-title" },
+        attrs: { id: "privacy-modal-title" }
+      })
+    ];
+
+    if (typeof policy.effectiveDate === "string" && policy.effectiveDate.trim()) {
+      headerChildren.push(
+        el("span", {
+          className: "privacy-effective-badge",
+          text: "시행일: " + policy.effectiveDate.trim()
+        })
+      );
+    }
+
+    var headerEl = el("header", {
+      className: "privacy-modal-header",
+      children: headerChildren
+    });
+
+    var bodyChildren = [];
+    var sections = Array.isArray(policy.sections) ? policy.sections : [];
+    for (var i = 0; i < sections.length; i += 1) {
+      var section = sections[i];
+      if (!section || typeof section !== "object") {
+        continue;
+      }
+      var sectionNodes = [];
+      if (typeof section.heading === "string" && section.heading.trim()) {
+        sectionNodes.push(
+          el("h3", {
+            className: "privacy-section-heading",
+            text: section.heading.trim()
+          })
+        );
+      }
+      if (typeof section.body === "string" && section.body.trim()) {
+        var bodyText = section.body.trim();
+        var safeLink = getSafeUrl(bodyText, ["https://", "http://"]);
+        if (safeLink) {
+          sectionNodes.push(
+            el("p", {
+              className: "privacy-section-text",
+              children: [
+                el("a", {
+                  className: "privacy-link",
+                  text: safeLink,
+                  props: {
+                    href: safeLink,
+                    target: "_blank",
+                    rel: "noopener noreferrer"
+                  },
+                  attrs: {
+                    href: safeLink,
+                    target: "_blank",
+                    rel: "noopener noreferrer"
+                  }
+                })
+              ]
+            })
+          );
+        } else {
+          sectionNodes.push(
+            el("p", {
+              className: "privacy-section-text",
+              text: bodyText
+            })
+          );
+        }
+      }
+      if (sectionNodes.length > 0) {
+        bodyChildren.push(
+          el("section", {
+            className: "privacy-section",
+            children: sectionNodes
+          })
+        );
+      }
+    }
+
+    var bodyEl = el("div", {
+      className: "privacy-modal-body",
+      children: bodyChildren
+    });
+
+    var footerEl = el("div", {
+      className: "privacy-modal-footer",
+      children: [
+        el("button", {
+          className: "btn-primary",
+          text: "확인",
+          props: { type: "button" },
+          on: { click: onClose }
+        })
+      ]
+    });
+
+    var dialog = el("div", {
+      className: "modal-dialog privacy-modal-dialog",
+      attrs: {
+        role: "dialog",
+        "aria-modal": "true",
+        "aria-labelledby": "privacy-modal-title"
+      },
+      children: [closeBtn, headerEl, bodyEl, footerEl]
+    });
+
+    modalEl.appendChild(backdrop);
+    modalEl.appendChild(dialog);
+  }
+
   global.PortfolioRender = {
     createFallbackSvgDataUri: createFallbackSvgDataUri,
     buildThumbnailFrame: buildThumbnailFrame,
@@ -1055,6 +1226,7 @@
     renderHeader: renderHeader,
     renderFilters: renderFilters,
     renderAppGrid: renderAppGrid,
-    renderDetailModal: renderDetailModal
+    renderDetailModal: renderDetailModal,
+    renderPrivacyModal: renderPrivacyModal
   };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -433,7 +433,9 @@ test("index.html declares relative scripts in strict dependency order, zero ES m
     "search-input",
     "tag-filters",
     "app-grid",
+    "privacy-open-btn",
     "detail-modal",
+    "privacy-modal",
     "board-modal",
     "admin-modal",
     "viewer-overlay",
@@ -475,6 +477,8 @@ test("css/styles.css exists and defines core showcase, modal, viewer, mobile pre
     ".btn-admin-entry",
     ".btn-admin-lock",
     ".draft-banner",
+    ".footer-privacy-btn",
+    ".privacy-modal-dialog",
     ".btn-board-entry",
     ".board-modal-dialog",
     ".board-card-shell",
@@ -585,6 +589,8 @@ function setupPortfolioHarness(options = {}) {
   const appsCountEl = createWithId("p", "apps-count");
   const appGridEl = createWithId("div", "app-grid");
   const detailModalEl = createWithId("div", "detail-modal", { hidden: true });
+  const privacyOpenBtn = createWithId("button", "privacy-open-btn");
+  const privacyModalEl = createWithId("div", "privacy-modal", { hidden: true });
   const boardModalEl = createWithId("div", "board-modal", { hidden: true });
   const adminModalEl = createWithId("div", "admin-modal", { hidden: true });
   const toastEl = createWithId("div", "toast", { hidden: true });
@@ -624,7 +630,9 @@ function setupPortfolioHarness(options = {}) {
   doc.body.appendChild(tagFiltersEl);
   doc.body.appendChild(appsCountEl);
   doc.body.appendChild(appGridEl);
+  doc.body.appendChild(privacyOpenBtn);
   doc.body.appendChild(detailModalEl);
+  doc.body.appendChild(privacyModalEl);
   doc.body.appendChild(boardModalEl);
   doc.body.appendChild(adminModalEl);
   doc.body.appendChild(overlayDom.overlay);
@@ -1140,4 +1148,66 @@ test("PortfolioApp.initPortfolio mounts PortfolioBoard modal, opens from header 
   adminUnlocked = false;
   capturedAdminOpts.onAuthChanged(false);
   assert.deepEqual(adminStates, [true, false]);
+});
+
+test("PortfolioApp.initPortfolio opens #privacy-modal from footer button and detail modal, closing on Escape first", () => {
+  const desktopHelperApp = {
+    id: "desktop-helper",
+    title: "바탕화면 도우미",
+    tagline: "설명",
+    purpose: "목적",
+    audience: "대상",
+    description: ["기능"],
+    launchType: "external",
+    url: "https://siyongyi.baekbeom99.workers.dev/",
+    embedMode: "newTab",
+    tags: ["교육"],
+    privacyPolicy: {
+      title: "바탕화면도우미 개인정보 처리방침",
+      effectiveDate: "2026년 12월 23일",
+      sections: [{ heading: "1. 파일과 사진", body: "컴퓨터 안에서만 처리" }]
+    }
+  };
+
+  const { doc, appGridEl, detailModalEl, locationObj, winListeners } = setupPortfolioHarness({ apps: [desktopHelperApp] });
+  const footerBtn = doc.getElementById("privacy-open-btn");
+  const privacyModalEl = doc.getElementById("privacy-modal");
+
+  // Open from footer button
+  footerBtn.click();
+  assert.equal(privacyModalEl.hidden, false);
+  assert.equal(doc.body.classList.contains("has-overlay"), true);
+  assert.equal(locationObj.hash, "#privacy");
+  const privacyTitle = privacyModalEl.querySelector(".privacy-modal-title");
+  assert.ok(privacyTitle && privacyTitle.textContent.includes("바탕화면도우미 개인정보 처리방침"));
+
+  // Close with Escape
+  doc.dispatchEvent({ type: "keydown", key: "Escape", preventDefault() {} });
+  assert.equal(privacyModalEl.hidden, true);
+  assert.equal(doc.body.classList.contains("has-overlay"), false);
+  assert.equal(locationObj.hash, "");
+
+  // Direct #privacy URL hash opens the privacy policy modal
+  locationObj.hash = "#privacy";
+  for (const fn of winListeners.hashchange || []) {
+    fn({ type: "hashchange" });
+  }
+  assert.equal(privacyModalEl.hidden, false);
+  doc.dispatchEvent({ type: "keydown", key: "Escape", preventDefault() {} });
+  assert.equal(privacyModalEl.hidden, true);
+
+  // Open detail modal -> open privacy modal -> Escape closes privacy first, keeping detail modal open
+  appGridEl.querySelector(".app-card-trigger").click();
+  assert.equal(detailModalEl.hidden, false);
+  const modalPrivacyBtn = detailModalEl.querySelector(".btn-privacy-policy");
+  assert.ok(modalPrivacyBtn);
+  modalPrivacyBtn.click();
+  assert.equal(privacyModalEl.hidden, false);
+
+  doc.dispatchEvent({ type: "keydown", key: "Escape", preventDefault() {} });
+  assert.equal(privacyModalEl.hidden, true);
+  assert.equal(detailModalEl.hidden, false);
+
+  doc.dispatchEvent({ type: "keydown", key: "Escape", preventDefault() {} });
+  assert.equal(detailModalEl.hidden, true);
 });

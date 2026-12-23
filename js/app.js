@@ -38,6 +38,8 @@
     var appGridEl = document.getElementById("app-grid");
     var appsCountEl = document.getElementById("apps-count");
     var detailModalEl = document.getElementById("detail-modal");
+    var privacyOpenBtn = document.getElementById("privacy-open-btn");
+    var privacyModalEl = document.getElementById("privacy-modal");
     var boardModalEl = document.getElementById("board-modal");
     var adminModalEl = document.getElementById("admin-modal");
     var viewerOverlayEl = document.getElementById("viewer-overlay");
@@ -256,7 +258,79 @@
         return;
       }
       var hasDetailOrViewer = Boolean(state && (state.selectedAppId || state.viewerOpen));
-      document.body.classList.toggle("has-overlay", hasDetailOrViewer || isAdminOpen() || isBoardOpen());
+      document.body.classList.toggle("has-overlay", hasDetailOrViewer || isAdminOpen() || isBoardOpen() || isPrivacyOpen());
+    }
+
+    var privacyLastFocusedEl = null;
+
+    function isPrivacyOpen() {
+      return Boolean(privacyModalEl && privacyModalEl.hidden === false);
+    }
+
+    function findDefaultPrivacyPolicy() {
+      var currentApps = store.getState().apps || [];
+      for (var i = 0; i < currentApps.length; i += 1) {
+        if (currentApps[i] && currentApps[i].id === "desktop-helper" && currentApps[i].privacyPolicy) {
+          return currentApps[i].privacyPolicy;
+        }
+      }
+      for (var j = 0; j < currentApps.length; j += 1) {
+        if (currentApps[j] && currentApps[j].privacyPolicy) {
+          return currentApps[j].privacyPolicy;
+        }
+      }
+      return null;
+    }
+
+    function closePrivacyModal() {
+      if (!privacyModalEl || !isPrivacyOpen()) {
+        return;
+      }
+      if (global.PortfolioRender && typeof global.PortfolioRender.renderPrivacyModal === "function") {
+        global.PortfolioRender.renderPrivacyModal(privacyModalEl, null, {});
+      } else {
+        privacyModalEl.hidden = true;
+        privacyModalEl.setAttribute("aria-hidden", "true");
+      }
+      if (!store.getState().selectedAppId && global.location && String(global.location.hash || "").toLowerCase() === "#privacy") {
+        replaceUrlHash("");
+      }
+      syncBodyOverlayClass(store.getState());
+      if (privacyLastFocusedEl && typeof privacyLastFocusedEl.focus === "function") {
+        privacyLastFocusedEl.focus();
+      }
+      privacyLastFocusedEl = null;
+    }
+
+    function openPrivacyModal(policyOverride, triggerEl) {
+      if (!privacyModalEl || !global.PortfolioRender || typeof global.PortfolioRender.renderPrivacyModal !== "function") {
+        return;
+      }
+      var policy = policyOverride && typeof policyOverride === "object"
+        ? policyOverride
+        : findDefaultPrivacyPolicy();
+      if (!policy) {
+        showToast("표시할 개인정보 처리방침이 없습니다.");
+        return;
+      }
+      privacyLastFocusedEl = triggerEl || document.activeElement || privacyOpenBtn || null;
+      global.PortfolioRender.renderPrivacyModal(privacyModalEl, policy, {
+        onClose: closePrivacyModal
+      });
+      if (!store.getState().selectedAppId) {
+        replaceUrlHash("#privacy");
+      }
+      syncBodyOverlayClass(store.getState());
+      var closeBtn = document.getElementById("privacy-close-btn");
+      if (closeBtn && typeof closeBtn.focus === "function") {
+        closeBtn.focus();
+      }
+    }
+
+    if (privacyOpenBtn) {
+      privacyOpenBtn.addEventListener("click", function () {
+        openPrivacyModal(null, privacyOpenBtn);
+      });
     }
 
     if (
@@ -342,25 +416,37 @@
       });
     }
 
-    function syncHashToApp(selectedAppId) {
+    function replaceUrlHash(targetHash) {
       if (!global.location) {
         return;
       }
-      var targetHash = selectedAppId ? "#app=" + encodeURIComponent(selectedAppId) : "";
+      var normalized = targetHash ? String(targetHash) : "";
       var currentHash = global.location.hash || "";
-      if (currentHash === targetHash) {
+      if (currentHash === normalized) {
         return;
       }
       if (global.history && typeof global.history.replaceState === "function") {
         var baseUrl = String(global.location.href || "").split("#")[0];
         try {
-          global.history.replaceState(null, "", targetHash ? baseUrl + targetHash : baseUrl);
+          global.history.replaceState(null, "", normalized ? baseUrl + normalized : baseUrl);
           return;
         } catch (_err) {
           // Fall back to location.hash on file:// opaque origins where replaceState throws SecurityError
         }
       }
-      global.location.hash = targetHash;
+      global.location.hash = normalized;
+    }
+
+    function syncHashToApp(selectedAppId) {
+      if (!global.location) {
+        return;
+      }
+      if (!selectedAppId && isPrivacyOpen()) {
+        replaceUrlHash("#privacy");
+        return;
+      }
+      var targetHash = selectedAppId ? "#app=" + encodeURIComponent(selectedAppId) : "";
+      replaceUrlHash(targetHash);
     }
 
     var lastFocusedEl = null;
@@ -483,7 +569,10 @@
           onLaunchIframe: function (app) {
             store.openViewer(app.id);
           },
-          onCopyShare: copyAppShareLink
+          onCopyShare: copyAppShareLink,
+          onOpenPrivacy: function (app) {
+            openPrivacyModal(app && app.privacyPolicy, document.activeElement);
+          }
         });
       }
 
@@ -607,6 +696,9 @@
       if (currentState.viewerOpen) {
         event.preventDefault();
         store.closeViewer();
+      } else if (isPrivacyOpen()) {
+        event.preventDefault();
+        closePrivacyModal();
       } else if (isAdminOpen() && adminController && typeof adminController.close === "function") {
         event.preventDefault();
         adminController.close();
@@ -619,13 +711,27 @@
       }
     });
 
+    function syncPrivacyHash(hash) {
+      if (typeof hash === "string" && hash.toLowerCase() === "#privacy") {
+        if (!isPrivacyOpen()) {
+          openPrivacyModal(null, privacyOpenBtn);
+        }
+      } else if (isPrivacyOpen() && !store.getState().selectedAppId && (!hash || hash === "#")) {
+        closePrivacyModal();
+      }
+    }
+
     if (typeof global.addEventListener === "function") {
       global.addEventListener("hashchange", function () {
-        store.syncFromHash(global.location ? global.location.hash : "");
+        var currentHash = global.location ? global.location.hash : "";
+        store.syncFromHash(currentHash);
+        syncPrivacyHash(currentHash);
       });
     }
 
-    store.syncFromHash(global.location ? global.location.hash : "");
+    var initialHash = global.location ? global.location.hash : "";
+    store.syncFromHash(initialHash);
+    syncPrivacyHash(initialHash);
 
     var firebaseCatalogSynced = false;
 

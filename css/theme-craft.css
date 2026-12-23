@@ -344,6 +344,18 @@ body {
   background: var(--surface);
 }
 
+.footer-privacy-btn {
+  background: #faf5eb;
+  border: 1.5px solid var(--border-strong);
+  color: var(--ink);
+}
+
+.footer-privacy-btn:hover {
+  background: var(--surface-tint);
+  border-color: var(--accent);
+  color: var(--accent-hover);
+}
+
 /* Modals & Viewer */
 .modal-backdrop {
   background: rgba(58, 39, 27, 0.56);
@@ -352,6 +364,28 @@ body {
 .modal-dialog {
   background: var(--surface);
   border: 2px solid var(--border);
+}
+
+.privacy-modal-title {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.privacy-effective-badge {
+  background: var(--ochre-soft);
+  color: var(--ochre-ink);
+  border: 1px solid rgba(217, 150, 38, 0.28);
+}
+
+.privacy-section {
+  background: #faf5eb;
+  border: 1.5px solid var(--border);
+}
+
+.privacy-modal-footer {
+  background: rgba(255, 253, 248, 0.96);
+  border-top: 1.5px solid var(--border);
 }
 
 .modal-close {

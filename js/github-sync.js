@@ -436,7 +436,44 @@
       record.video = video;
     }
 
+    var policy = sanitizePrivacyPolicy(src.privacyPolicy);
+    if (policy) {
+      record.privacyPolicy = policy;
+    }
+
     return record;
+  }
+
+  function sanitizePrivacyPolicy(rawPolicy) {
+    if (!rawPolicy || typeof rawPolicy !== "object") {
+      return null;
+    }
+    var title = trimString(rawPolicy.title);
+    var effectiveDate = trimString(rawPolicy.effectiveDate);
+    var rawSections = Array.isArray(rawPolicy.sections) ? rawPolicy.sections : [];
+    var sections = [];
+    for (var i = 0; i < rawSections.length; i += 1) {
+      var item = rawSections[i];
+      if (!item || typeof item !== "object") {
+        continue;
+      }
+      var heading = trimString(item.heading);
+      var body = typeof item.body === "string" ? item.body.trim() : "";
+      if (heading || body) {
+        sections.push({
+          heading: heading,
+          body: body
+        });
+      }
+    }
+    if (!title && !effectiveDate && sections.length === 0) {
+      return null;
+    }
+    return {
+      title: title,
+      effectiveDate: effectiveDate,
+      sections: sections
+    };
   }
 
   function sanitizeConfig(config) {

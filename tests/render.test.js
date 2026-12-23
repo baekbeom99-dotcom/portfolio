@@ -841,3 +841,71 @@ test("renderAppGrid and renderDetailModal enforce Windows-only download, custom 
   renderDetailModal(modalUnsafe, unsafeVideoApp, { isWindows: true });
   assert.equal(findFirst(modalUnsafe, (n) => n.tagName === "VIDEO"), null);
 });
+
+test("renderDetailModal renders privacy policy button and renderPrivacyModal displays safe popup sections", () => {
+  const doc = createFakeDocument();
+  const { renderDetailModal, renderPrivacyModal } = loadRenderModule(doc);
+  assert.equal(typeof renderPrivacyModal, "function");
+
+  const policy = {
+    title: "바탕화면도우미 개인정보 처리방침",
+    effectiveDate: "2026년 12월 23일",
+    sections: [
+      { heading: "1. 파일과 사진", body: "사용자 컴퓨터 안에서만 처리합니다." },
+      { heading: "6. 문의", body: "https://baekbeom99-dotcom.github.io/portfolio/" }
+    ]
+  };
+
+  let openedPolicyApp = null;
+  const detailEl = doc.createElement("div");
+  renderDetailModal(
+    detailEl,
+    {
+      id: "desktop-helper",
+      title: "바탕화면 도우미",
+      tagline: "설명",
+      purpose: "목적",
+      audience: "대상",
+      description: ["항목"],
+      launchType: "external",
+      url: "https://siyongyi.baekbeom99.workers.dev/",
+      embedMode: "newTab",
+      allowedOs: "windows",
+      ctaLabel: "다운로드",
+      privacyPolicy: policy
+    },
+    {
+      isWindows: true,
+      onOpenPrivacy: (app) => {
+        openedPolicyApp = app;
+      }
+    }
+  );
+
+  const policyBtn = findFirst(detailEl, (n) => n.tagName === "BUTTON" && n.textContent === "개인정보 처리방침");
+  assert.ok(policyBtn, "Expected 개인정보 처리방침 button in detail modal");
+  policyBtn.click();
+  assert.equal(openedPolicyApp && openedPolicyApp.id, "desktop-helper");
+
+  let closeCalls = 0;
+  const privacyModalEl = doc.createElement("div");
+  privacyModalEl.hidden = true;
+  renderPrivacyModal(privacyModalEl, policy, { onClose: () => { closeCalls += 1; } });
+
+  assert.equal(privacyModalEl.hidden, false);
+  assert.equal(privacyModalEl.getAttribute("aria-hidden"), "false");
+  assert.ok(privacyModalEl.textContent.includes("바탕화면도우미 개인정보 처리방침"));
+  assert.ok(privacyModalEl.textContent.includes("2026년 12월 23일"));
+  assert.ok(privacyModalEl.textContent.includes("1. 파일과 사진"));
+  const linkEl = findFirst(privacyModalEl, (n) => n.tagName === "A");
+  assert.ok(linkEl);
+  assert.equal(linkEl.href, "https://baekbeom99-dotcom.github.io/portfolio/");
+
+  const closeBtn = findFirst(privacyModalEl, (n) => n.id === "privacy-close-btn");
+  assert.ok(closeBtn);
+  closeBtn.click();
+  assert.equal(closeCalls, 1);
+
+  renderPrivacyModal(privacyModalEl, null, {});
+  assert.equal(privacyModalEl.hidden, true);
+});

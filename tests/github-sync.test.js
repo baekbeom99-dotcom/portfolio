@@ -141,11 +141,18 @@ test("sanitizeAppRecord strips transient _-prefixed keys and normalizes schema f
     id: "desktop-helper",
     allowedOs: "WINDOWS",
     ctaLabel: " 다운로드 ",
-    video: " ./assets/videos/desktop-helper.mp4 "
+    video: " ./assets/videos/desktop-helper.mp4 ",
+    privacyPolicy: {
+      title: " 바탕화면도우미 개인정보 처리방침 ",
+      effectiveDate: " 2026년 12월 23일 ",
+      sections: [{ heading: "1. 파일과 사진", body: "로컬 처리" }]
+    }
   });
   assert.equal(winRecord.allowedOs, "windows");
   assert.equal(winRecord.ctaLabel, "다운로드");
   assert.equal(winRecord.video, "./assets/videos/desktop-helper.mp4");
+  assert.equal(winRecord.privacyPolicy.title, "바탕화면도우미 개인정보 처리방침");
+  assert.equal(winRecord.privacyPolicy.sections.length, 1);
 });
 
 test("serializeAppsJs strips _pending* fields and round-trips through node:vm", () => {
